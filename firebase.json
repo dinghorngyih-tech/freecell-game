@@ -1,0 +1,18 @@
+{
+  "hosting": {
+    "site": "my-freecell-2026",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "**/.*",
+      "**/node_modules/**",
+      "tests/**",
+      "freecell-pages.zip",
+      "README.md"
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

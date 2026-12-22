@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 嚴格限制每位玩家只能讀寫自己的 users/{uid}/saves/{saveId} 存檔資料
+    match /users/{uid}/saves/{saveId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

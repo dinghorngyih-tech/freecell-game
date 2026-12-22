@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>新接龍 FreeCell</title>
+  <link rel="stylesheet" href="css/style.css?v=10" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部控制列 -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-title">
+          <span class="brand-icon">♠</span>
+          <span>新接龍</span>
+        </div>
+        <button id="btn-deal-picker" class="deal-badge" title="點擊切換經典關卡編號 (#1 ~ #32000)">
+          局號 <strong id="deal-number-text">#1</strong>
+        </button>
+      </div>
+
+      <div class="status-group">
+        <div class="stat-pill" title="已移動步數">
+          <span class="stat-label">步數</span>
+          <span id="moves-text" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill" title="本局經過時間">
+          <span class="stat-label">時間</span>
+          <span id="timer-text" class="stat-value">00:00</span>
+        </div>
+        <div class="stat-pill supermove-pill" title="目前一次最多可整疊移動的牌數 (Supermove)">
+          <span class="stat-label">可疊移</span>
+          <span id="supermove-text" class="stat-value">5</span>
+        </div>
+      </div>
+
+      <div class="actions-group">
+        <button id="btn-smart-click" class="action-btn action-toggle active" title="開啟時：點一下卡片即自動移往最佳位置（拖曳仍可自由指定）" aria-pressed="true">
+          <span class="btn-emoji">⚡</span>
+          <span class="btn-text">單擊移牌</span>
+        </button>
+        <button id="btn-undo" class="action-btn" title="悔棋 (Ctrl+Z)" disabled>
+          <span class="btn-emoji">↩</span>
+          <span class="btn-text">悔棋</span>
+        </button>
+        <button id="btn-hint" class="action-btn" title="智慧提示 (H)">
+          <span class="btn-emoji">💡</span>
+          <span class="btn-text">提示</span>
+        </button>
+        <button id="btn-restart" class="action-btn" title="重開本局">
+          <span class="btn-emoji">⟳</span>
+          <span class="btn-text">重來</span>
+        </button>
+        <button id="btn-new-deal" class="action-btn action-primary" title="隨機開新局">
+          <span class="btn-emoji">✦</span>
+          <span class="btn-text">新局</span>
+        </button>
+        <button id="btn-appearance" class="action-btn" title="主題與牌背收藏室">
+          <span class="btn-emoji">🎨</span>
+          <span class="btn-text">外觀</span>
+        </button>
+        <button id="btn-stats" class="action-btn" title="查看戰績統計">
+          <span class="btn-emoji">📊</span>
+          <span class="btn-text">戰績</span>
+        </button>
+        <button id="btn-cloud-sync" class="action-btn" title="帳號登入與跨裝置雲端存檔">
+          <span class="btn-emoji">☁️</span>
+          <span id="cloud-sync-label" class="btn-text">訪客</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 提示 / 死局通知列 -->
+    <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite">
+      <span id="toast-message"></span>
+      <div id="toast-actions" class="toast-actions"></div>
+    </div>
+
+    <!-- 主牌桌 -->
+    <main id="board" class="board">
+      <!-- 上排：4 個暫存格 + 4 個收集區 -->
+      <section class="top-slots" aria-label="暫存與收集區">
+        <div class="slot-group free-cells-group">
+          <div class="slot free-cell" data-zone="freeCell" data-index="0" aria-label="暫存格 1">
+            <span class="slot-placeholder">FREE</span>
+          </div>
+          <div class="slot free-cell" data-zone="freeCell" data-index="1" aria-label="暫存格 2">
+            <span class="slot-placeholder">FREE</span>
+          </div>
+          <div class="slot free-cell" data-zone="freeCell" data-index="2" aria-label="暫存格 3">
+            <span class="slot-placeholder">FREE</span>
+          </div>
+          <div class="slot free-cell" data-zone="freeCell" data-index="3" aria-label="暫存格 4">
+            <span class="slot-placeholder">FREE</span>
+          </div>
+        </div>
+
+        <div class="slot-group foundations-group">
+          <div class="slot foundation black-suit" data-zone="foundation" data-suit="C" aria-label="梅花收集區">
+            <span class="slot-placeholder suit-watermark">♣</span>
+          </div>
+          <div class="slot foundation red-suit" data-zone="foundation" data-suit="D" aria-label="方塊收集區">
+            <span class="slot-placeholder suit-watermark">♦</span>
+          </div>
+          <div class="slot foundation red-suit" data-zone="foundation" data-suit="H" aria-label="紅心收集區">
+            <span class="slot-placeholder suit-watermark">♥</span>
+          </div>
+          <div class="slot foundation black-suit" data-zone="foundation" data-suit="S" aria-label="黑桃收集區">
+            <span class="slot-placeholder suit-watermark">♠</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 下排：8 列牌疊區 -->
+      <section class="tableau-grid" aria-label="牌疊區">
+        <div class="tableau-col" data-zone="tableau" data-index="0"></div>
+        <div class="tableau-col" data-zone="tableau" data-index="1"></div>
+        <div class="tableau-col" data-zone="tableau" data-index="2"></div>
+        <div class="tableau-col" data-zone="tableau" data-index="3"></div>
+        <div class="tableau-col" data-zone="tableau" data-index="4"></div>
+        <div class="tableau-col" data-zone="tableau" data-index="5"></div>
+        <div class="tableau-col" data-zone="tableau" data-index="6"></div>
+        <div class="tableau-col" data-zone="tableau" data-index="7"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 拖曳浮動層與自動飛牌動畫層 -->
+  <div id="drag-layer" class="drag-layer hidden"></div>
+  <div id="fly-layer" class="fly-layer"></div>
+
+  <!-- 選關彈窗 -->
+  <div id="deal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deal-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="deal-modal-title">選擇關卡編號</h2>
+        <button class="modal-close" data-close-modal="deal-modal" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc">完全相容微軟經典 32,000 關（#1 ~ #32000），也可試試傳說中唯一無解的 #11982 關。</p>
+      <form id="deal-form" class="deal-form">
+        <input id="deal-input" type="number" min="1" max="999999" placeholder="輸入局號 (1 ~ 32000)" required />
+        <button type="submit" class="action-btn action-primary">開始挑戰</button>
+      </form>
+      <div class="quick-deals">
+        <button type="button" class="chip-btn" data-quick-deal="1">經典 #1</button>
+        <button type="button" class="chip-btn" data-quick-deal="617">經典 #617</button>
+        <button type="button" class="chip-btn" data-quick-deal="11982">無解傳說 #11982</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 戰績統計彈窗 -->
+  <div id="stats-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="stats-modal-title">本地戰績統計</h2>
+        <button class="modal-close" data-close-modal="stats-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stats-box">
+          <span class="stats-num" id="stat-played">0</span>
+          <span class="stats-lbl">總局數</span>
+        </div>
+        <div class="stats-box">
+          <span class="stats-num" id="stat-won">0</span>
+          <span class="stats-lbl">勝場數</span>
+        </div>
+        <div class="stats-box">
+          <span class="stats-num" id="stat-winrate">0%</span>
+          <span class="stats-lbl">勝率</span>
+        </div>
+        <div class="stats-box">
+          <span class="stats-num" id="stat-streak">0</span>
+          <span class="stats-lbl">目前連勝</span>
+        </div>
+        <div class="stats-box">
+          <span class="stats-num" id="stat-best-streak">0</span>
+          <span class="stats-lbl">最高連勝</span>
+        </div>
+        <div class="stats-box">
+          <span class="stats-num" id="stat-best-time">--:--</span>
+          <span class="stats-lbl">最快過關</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="best-moves-note">最少步數紀錄：<strong id="stat-best-moves">--</strong></span>
+        <button id="btn-reset-stats" type="button" class="btn-danger-ghost">重置戰績</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主題與牌背收藏室彈窗 -->
+  <div id="appearance-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="appearance-modal-title">
+    <div class="modal-card appearance-card">
+      <div class="modal-header">
+        <h2 id="appearance-modal-title">🎨 主題與牌背收藏室</h2>
+        <button class="modal-close" data-close-modal="appearance-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="appearance-section">
+        <h3 class="appearance-subtitle">牌桌主題</h3>
+        <div id="theme-grid" class="appearance-grid"></div>
+      </div>
+      <div class="appearance-section">
+        <h3 class="appearance-subtitle">撲克牌背皮膚</h3>
+        <div id="cardback-grid" class="appearance-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 卡牌彈跳瀑布動畫層 -->
+  <canvas id="cascade-canvas" class="cascade-canvas hidden"></canvas>
+
+  <!-- 過關慶祝彈窗 -->
+  <div id="victory-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card victory-card">
+      <div class="victory-grade-row">
+        <div id="victory-grade-badge" class="grade-badge grade-s">S 級｜大師級</div>
+        <div id="victory-pure-badge" class="pure-badge hidden">👑 無悔棋純淨通關</div>
+      </div>
+      <h2 id="victory-title">恭喜過關！</h2>
+      <p id="victory-subtitle" class="modal-desc">你成功解開了第 #1 關</p>
+      <div id="victory-streak-banner" class="streak-banner hidden">
+        <span class="streak-flame">🔥</span>
+        <span id="victory-streak-text">目前 2 連勝！挑戰下一關延續紀錄</span>
+      </div>
+      <div id="victory-unlock-list" class="victory-unlock-list hidden"></div>
+      <div class="victory-metrics">
+        <div class="v-metric">
+          <span>總步數</span>
+          <strong id="victory-moves">0</strong>
+          <span id="victory-moves-best" class="new-best-tag hidden">NEW BEST!</span>
+        </div>
+        <div class="v-metric">
+          <span>耗時</span>
+          <strong id="victory-time">00:00</strong>
+          <span id="victory-time-best" class="new-best-tag hidden">NEW BEST!</span>
+        </div>
+      </div>
+      <div class="victory-actions">
+        <button id="btn-share-result" type="button" class="action-btn action-share">📋 複製戰績分享</button>
+        <button id="btn-next-deal" type="button" class="action-btn action-primary">挑戰下一關</button>
+        <button id="btn-random-after-win" type="button" class="action-btn">隨機新局</button>
+      </div>
+      <div id="victory-next-unlock" class="next-unlock-box hidden">
+        <div id="victory-next-unlock-text" class="next-unlock-text"></div>
+        <div class="next-unlock-bar">
+          <div id="victory-next-unlock-fill" class="next-unlock-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 雲端帳號與同步彈窗 -->
+  <div id="cloud-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="cloud-modal-title">☁️ 跨裝置雲端存檔</h2>
+        <button class="modal-close" data-close-modal="cloud-modal" aria-label="關閉">✕</button>
+      </div>
+      <div id="cloud-guest-view">
+        <p class="modal-desc">目前以<strong>訪客模式</strong>遊玩，所有進度已安全保存在本機。登入 Google 帳號即可跨裝置同步戰績、外觀收藏與進行中的牌局！</p>
+        <div id="cloud-unconfigured-note" class="cloud-note hidden">
+          ⚠️ 尚未填入 Firebase 設定（<code>js/firebase-config.js</code>），目前僅提供本機離線存檔。
+        </div>
+        <button id="btn-google-signin" type="button" class="action-btn action-primary cloud-full-btn">使用 Google 帳號登入並同步</button>
+      </div>
+      <div id="cloud-user-view" class="hidden">
+        <div class="cloud-user-box">
+          <div class="cloud-user-email" id="cloud-user-email">user@example.com</div>
+          <div class="cloud-user-meta" id="cloud-user-meta">存檔位置：users/.../saves/slot1</div>
+        </div>
+        <div class="cloud-actions-row">
+          <button id="btn-manual-sync" type="button" class="action-btn action-primary">↻ 立即同步雲端</button>
+          <button id="btn-signout" type="button" class="btn-danger-ghost">登出帳號</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 存檔衝突 / 訪客進度上傳選擇彈窗 -->
+  <div id="conflict-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="conflict-modal-title">
+    <div class="modal-card conflict-card">
+      <div class="modal-header">
+        <h2 id="conflict-modal-title">⚠️ 選擇要保留的存檔進度</h2>
+      </div>
+      <p id="conflict-desc" class="modal-desc">偵測到本機與雲端存檔都有更新紀錄，請選擇要保留哪一份進度以避免資料覆蓋：</p>
+      <div class="conflict-options">
+        <div class="conflict-box">
+          <div class="conflict-box-title">📱 本機進度</div>
+          <div id="conflict-local-info" class="conflict-info"></div>
+          <button id="btn-choose-local" type="button" class="action-btn action-primary cloud-full-btn">保留本機並覆蓋雲端</button>
+        </div>
+        <div id="conflict-cloud-box" class="conflict-box">
+          <div class="conflict-box-title">☁️ 雲端進度</div>
+          <div id="conflict-cloud-info" class="conflict-info"></div>
+          <button id="btn-choose-cloud" type="button" class="action-btn cloud-full-btn">使用雲端存檔</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 核心模組與應用程式邏輯（傳統 script 標籤確保 file:// 雙擊開啟也能正常執行） -->
+  <script defer src="js/rng.js?v=10"></script>
+  <script defer src="js/rules.js?v=10"></script>
+  <script defer src="js/hint.js?v=10"></script>
+  <script defer src="js/stats.js?v=10"></script>
+  <script defer src="js/themes.js?v=10"></script>
+  <script defer src="js/firebase-config.js?v=10"></script>
+  <script defer src="js/cloud.js?v=10"></script>
+  <script defer src="js/cascade.js?v=10"></script>
+  <script defer src="js/app.js?v=10"></script>
+</body>
+</html>
