@@ -318,16 +318,25 @@
   }
 
   async function signInWithGoogle() {
-    if (!fb) return { ok: false, reason: 'unconfigured' };
+    if (!fb) return { ok: false, reason: 'Firebase 尚未初始化完成，請稍後再試' };
     try {
       const provider = new fb.authMod.GoogleAuthProvider();
       await fb.authMod.signInWithPopup(fb.auth, provider);
       return { ok: true };
     } catch (err) {
-      if (err?.code === 'auth/popup-blocked') {
+      if (
+        err?.code === 'auth/popup-blocked' ||
+        err?.code === 'auth/operation-not-supported-in-this-environment'
+      ) {
         const provider = new fb.authMod.GoogleAuthProvider();
         await fb.authMod.signInWithRedirect(fb.auth, provider);
         return { ok: true };
+      }
+      if (err?.code === 'auth/unauthorized-domain') {
+        return { ok: false, reason: '此網域尚未加入 Firebase Authentication 授權清單' };
+      }
+      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') {
+        return { ok: false, reason: '已取消 Google 登入視窗' };
       }
       console.warn('Google 登入失敗：', err);
       return { ok: false, reason: err?.message || '登入失敗' };

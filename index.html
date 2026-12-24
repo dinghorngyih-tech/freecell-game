@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>新接龍 FreeCell</title>
-  <link rel="stylesheet" href="css/style.css?v=11" />
+  <link rel="stylesheet" href="css/style.css?v=12" />
 </head>
 <body>
   <div class="app-shell">
@@ -71,9 +71,9 @@
       </div>
     </header>
 
-    <!-- 提示 / 死局通知列 -->
-    <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite">
-      <span id="toast-message"></span>
+    <!-- 固定式狀態與違規提醒列（位於 FREE 與回收區上方，不造成版面位移） -->
+    <div id="toast-banner" class="toast-banner is-idle" role="status" aria-live="polite">
+      <span id="toast-message">拖曳或單擊卡片移動｜紅黑交錯、點數遞減即可相接</span>
       <div id="toast-actions" class="toast-actions"></div>
     </div>
 
@@ -301,14 +301,14 @@
   </div>
 
   <!-- 核心模組與應用程式邏輯（傳統 script 標籤確保 file:// 雙擊開啟也能正常執行） -->
-  <script defer src="js/rng.js?v=11"></script>
-  <script defer src="js/rules.js?v=11"></script>
-  <script defer src="js/hint.js?v=11"></script>
-  <script defer src="js/stats.js?v=11"></script>
-  <script defer src="js/themes.js?v=11"></script>
-  <script defer src="js/firebase-config.js?v=11"></script>
-  <script defer src="js/cloud.js?v=11"></script>
-  <script defer src="js/cascade.js?v=11"></script>
-  <script defer src="js/app.js?v=11"></script>
+  <script defer src="js/rng.js?v=12"></script>
+  <script defer src="js/rules.js?v=12"></script>
+  <script defer src="js/hint.js?v=12"></script>
+  <script defer src="js/stats.js?v=12"></script>
+  <script defer src="js/themes.js?v=12"></script>
+  <script defer src="js/firebase-config.js?v=12"></script>
+  <script defer src="js/cloud.js?v=12"></script>
+  <script defer src="js/cascade.js?v=12"></script>
+  <script defer src="js/app.js?v=12"></script>
 </body>
 </html>

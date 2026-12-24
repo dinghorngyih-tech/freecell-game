@@ -95,7 +95,9 @@
     }, 1000);
   }
 
-  function showToast(message, buttons = [], autoHideMs = 0) {
+  const DEFAULT_STATUS_TEXT = '拖曳或單擊卡片移動｜紅黑交錯、點數遞減即可相接';
+
+  function showToast(message, buttons = [], autoHideMs = 0, isWarning = false) {
     elToastMsg.textContent = message;
     elToastActions.innerHTML = '';
     buttons.forEach((b) => {
@@ -109,7 +111,9 @@
       });
       elToastActions.appendChild(btn);
     });
-    elToast.classList.remove('hidden');
+    const warn = isWarning || message.includes('⚠️') || message.includes('最多僅能') || message.includes('死局');
+    elToast.classList.remove('is-idle', 'is-active', 'is-warning');
+    elToast.classList.add(warn ? 'is-warning' : 'is-active');
     if (autoHideMs > 0) {
       setTimeout(() => {
         if (elToastMsg.textContent === message) {
@@ -120,7 +124,10 @@
   }
 
   function hideToast() {
-    elToast.classList.add('hidden');
+    elToastMsg.textContent = DEFAULT_STATUS_TEXT;
+    elToastActions.innerHTML = '';
+    elToast.classList.remove('is-active', 'is-warning');
+    elToast.classList.add('is-idle');
   }
 
   function clearHighlights() {
@@ -1044,6 +1051,13 @@
     const dy = e.clientY - dragCtx.startY;
     if (!dragCtx.isDragging && Math.hypot(dx, dy) > 6) {
       if (!dragCtx.canDrag) {
+        const maxMovable = Rules.getMaxMovableCards(gameState, false);
+        showToast(
+          `⚠️ 無法整疊移動：需紅黑交錯遞減且不超過 ${maxMovable} 張`,
+          [],
+          2500,
+          true
+        );
         dragCtx = null;
         return;
       }
@@ -1070,14 +1084,21 @@
       if (drop) {
         performPlayerMove(drop.move);
       } else {
-        // 檢查是否因拖曳至空白欄超出容量而被擋下
+        // 檢查是否因拖曳至空白欄超出容量或其他違規而被擋下
         const els = document.elementsFromPoint(e.clientX, e.clientY);
-        const emptyColEl = els.find((el) => el.classList?.contains('tableau-col') && gameState.tableau[Number(el.dataset.index)]?.length === 0);
+        const emptyColEl = els.find(
+          (el) => el.classList?.contains('tableau-col') && gameState.tableau[Number(el.dataset.index)]?.length === 0
+        );
         if (emptyColEl) {
           const maxEmpty = Rules.getMaxMovableCards(gameState, true);
           if (ctx.movingCards.length > maxEmpty) {
-            showToast(`移至空白欄最多僅能移動 ${maxEmpty} 張（目標空列不計入倍數）`, [], 2600);
+            showToast(`⚠️ 移至空白欄最多僅能移動 ${maxEmpty} 張（目標空列不計入倍數）`, [], 2600, true);
+            return;
           }
+        }
+        const targetSlot = els.find((el) => el.closest?.('[data-zone]'))?.closest('[data-zone]');
+        if (targetSlot && !(targetSlot.dataset.zone === ctx.source.zone && Number(targetSlot.dataset.index) === ctx.source.index)) {
+          showToast('⚠️ 無法放置於此位置：請確認紅黑交錯遞減或花色順序規則', [], 2400, true);
         }
       }
       return;
@@ -1117,6 +1138,7 @@
         return;
       }
       shakeCard(source);
+      showToast('⚠️ 此牌目前沒有合法的可移動位置', [], 2200, true);
       return;
     }
 
