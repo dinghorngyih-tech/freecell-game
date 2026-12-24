@@ -735,6 +735,9 @@
     if (sourceMeta) {
       el.dataset.zone = sourceMeta.zone;
       el.dataset.index = String(sourceMeta.index ?? '');
+      if (sourceMeta.suit) {
+        el.dataset.suit = sourceMeta.suit;
+      }
       if (typeof sourceMeta.cardIndex === 'number') {
         el.dataset.cardIndex = String(sourceMeta.cardIndex);
       }
@@ -757,7 +760,7 @@
 
   function isSameSource(a, b) {
     if (!a || !b) return false;
-    return a.zone === b.zone && a.index === b.index && a.cardIndex === b.cardIndex;
+    return a.zone === b.zone && a.index === b.index && a.suit === b.suit && a.cardIndex === b.cardIndex;
   }
 
   /**
@@ -810,8 +813,9 @@
           label: Rng.RANK_LABELS[topRank],
           symbol: meta.symbol,
         };
-        const cardEl = createCardElement(card, { zone: 'foundation', suit });
-        cardEl.style.cursor = 'default';
+        const src = { zone: 'foundation', suit };
+        const cardEl = createCardElement(card, src);
+        if (isSameSource(selectedSource, src)) cardEl.classList.add('selected');
         slotEl.appendChild(cardEl);
       }
 
@@ -878,6 +882,9 @@
     const zone = cardEl.dataset.zone;
     if (zone === 'freeCell') {
       return { zone: 'freeCell', index: Number(cardEl.dataset.index) };
+    }
+    if (zone === 'foundation') {
+      return { zone: 'foundation', suit: cardEl.dataset.suit };
     }
     if (zone === 'tableau') {
       return {
@@ -952,7 +959,8 @@
 
     // 檢查是否為可抓取的牌（必須是單張或合法連續序列，且不超過最大移動張數）
     const movingCards = Rules.getMovingCards(gameState, source);
-    const isSequenceValid = source.zone === 'freeCell' || Rules.isValidTableauSequence(movingCards);
+    const isSequenceValid =
+      source.zone === 'freeCell' || source.zone === 'foundation' || Rules.isValidTableauSequence(movingCards);
     const maxMovable = Rules.getMaxMovableCards(gameState, false);
 
     // 若使用者在已經選取了某張牌的情況下點擊另一張牌，先保留 pointerup 時處理點擊移動
@@ -986,6 +994,12 @@
     // 標記原本位置卡片半透明
     if (ctx.source.zone === 'freeCell') {
       const origin = freeCellEls[ctx.source.index].querySelector('.card');
+      if (origin) {
+        origin.classList.add('dragging-origin');
+        ctx.originEls.push(origin);
+      }
+    } else if (ctx.source.zone === 'foundation') {
+      const origin = foundationEls[ctx.source.suit]?.querySelector('.card');
       if (origin) {
         origin.classList.add('dragging-origin');
         ctx.originEls.push(origin);
@@ -1090,6 +1104,9 @@
       } else if (source.zone === 'freeCell') {
         const move = { from: selectedSource, to: { zone: 'freeCell', index: source.index } };
         if (performPlayerMove(move)) return;
+      } else if (source.zone === 'foundation') {
+        const move = { from: selectedSource, to: { zone: 'foundation', suit: source.suit } };
+        if (performPlayerMove(move)) return;
       }
     }
 
@@ -1105,7 +1122,8 @@
 
     // 單擊選取或取消選取
     const movingCards = Rules.getMovingCards(gameState, source);
-    const isSequenceValid = source.zone === 'freeCell' || Rules.isValidTableauSequence(movingCards);
+    const isSequenceValid =
+      source.zone === 'freeCell' || source.zone === 'foundation' || Rules.isValidTableauSequence(movingCards);
     if (!isSequenceValid) {
       clearHighlights();
       render();

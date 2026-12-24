@@ -149,6 +149,37 @@ function makeCard(rank, suit) {
   assert(analysis2.isDeadlock === true && analysis2.bestMove === null, '無任何合法移動時應偵測為死局');
 })();
 
+// 6. 收集區移出與智慧單擊安全優先順序測試
+(function testFoundationWithdrawAndSafeQuickMove() {
+  const state = {
+    dealNumber: 1,
+    freeCells: [null, null, null, null],
+    foundations: { C: 2, D: 2, H: 4, S: 1 },
+    tableau: [
+      [makeCard(5, 'S')],
+      [makeCard(4, 'C')],
+      [makeCard(3, 'D')],
+      [], [], [], [], [],
+    ],
+    moves: 5,
+  };
+
+  // 從收集區把 H4 移回第 0 列 S5 下方
+  const pullBack = { from: { zone: 'foundation', suit: 'H' }, to: { zone: 'tableau', index: 0 } };
+  assert(Rules.canExecuteMove(state, pullBack), '應允許從收集區把 H4 移回 S5 下方');
+  const next = Rules.executeMove(state, pullBack);
+  assert(next.foundations.H === 3 && next.tableau[0].length === 2, '移出後收集區點數應減 1 且牌疊新增 H4');
+
+  // 智慧點擊：D3 在 S2 還沒收齊時非安全牌，應優先接到 C4 上，而不是強行進收集區
+  const quickUnsafe = Rules.findQuickMoveTarget(state, { zone: 'tableau', index: 2, cardIndex: 0 }, true);
+  assert(quickUnsafe && quickUnsafe.to.zone === 'tableau' && quickUnsafe.to.index === 1, '非安全牌 D3 應優先接到 C4 下方');
+
+  // 當 S2 也收齊後，D3 成為安全牌，應優先進收集區
+  state.foundations.S = 2;
+  const quickSafe = Rules.findQuickMoveTarget(state, { zone: 'tableau', index: 2, cardIndex: 0 }, true);
+  assert(quickSafe && quickSafe.to.zone === 'foundation' && quickSafe.to.suit === 'D', '安全牌 D3 應優先送入收集區');
+})();
+
 print(`=== 測試結果：通過 ${passed} 項，失敗 ${failed} 項 ===`);
 if (failed > 0) {
   throw new Error('Unit tests failed');

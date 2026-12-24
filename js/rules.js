@@ -101,10 +101,33 @@
    * 從來源位置取出要移動的牌陣列（不修改原 state）
    * source: { zone: 'freeCell'|'tableau', index: number, cardIndex?: number }
    */
+  const SUIT_META = {
+    C: { symbol: '♣', color: 'black' },
+    D: { symbol: '♦', color: 'red' },
+    H: { symbol: '♥', color: 'red' },
+    S: { symbol: '♠', color: 'black' },
+  };
+  const RANK_LABELS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
   function getMovingCards(state, source) {
     if (source.zone === 'freeCell') {
       const card = state.freeCells[source.index];
       return card ? [card] : [];
+    }
+    if (source.zone === 'foundation') {
+      const rank = state.foundations[source.suit] || 0;
+      if (rank <= 0 || !SUIT_META[source.suit]) return [];
+      const meta = SUIT_META[source.suit];
+      return [
+        {
+          id: `${RANK_LABELS[rank]}${source.suit}`,
+          suit: source.suit,
+          rank,
+          color: meta.color,
+          label: RANK_LABELS[rank],
+          symbol: meta.symbol,
+        },
+      ];
     }
     if (source.zone === 'tableau') {
       const col = state.tableau[source.index];
@@ -124,7 +147,11 @@
     if (!move || !move.from || !move.to) return false;
     const { from, to } = move;
 
-    if (from.zone === to.zone && from.index === to.index) {
+    if (from.zone === to.zone && from.index === to.index && from.suit === to.suit) {
+      return false;
+    }
+
+    if (from.zone === 'foundation' && to.zone === 'foundation') {
       return false;
     }
 
@@ -167,6 +194,9 @@
     if (from.zone === 'freeCell') {
       cards = [next.freeCells[from.index]];
       next.freeCells[from.index] = null;
+    } else if (from.zone === 'foundation') {
+      cards = getMovingCards(state, from);
+      next.foundations[from.suit] -= 1;
     } else if (from.zone === 'tableau') {
       const col = next.tableau[from.index];
       const start = typeof from.cardIndex === 'number' ? from.cardIndex : col.length - 1;
@@ -225,8 +255,13 @@
     const cards = getMovingCards(state, source);
     if (cards.length === 0) return null;
 
-    // 1. 單張且可進收集區
-    if (cards.length === 1 && preferFoundationFirst && canMoveToFoundation(cards[0], state.foundations)) {
+    // 1. 只有「安全不會擋路」的單張牌才優先送進收集區
+    if (
+      source.zone !== 'foundation' &&
+      cards.length === 1 &&
+      preferFoundationFirst &&
+      isSafeToAutoFoundation(cards[0], state.foundations)
+    ) {
       return { from: source, to: { zone: 'foundation', suit: cards[0].suit } };
     }
 
@@ -258,6 +293,11 @@
           return { from: source, to: { zone: 'freeCell', index: i } };
         }
       }
+    }
+
+    // 5. 若非安全牌但無其他任何去處時，最後才送入收集區
+    if (source.zone !== 'foundation' && cards.length === 1 && canMoveToFoundation(cards[0], state.foundations)) {
+      return { from: source, to: { zone: 'foundation', suit: cards[0].suit } };
     }
 
     return null;
